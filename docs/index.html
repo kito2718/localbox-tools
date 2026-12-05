@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>LocalBox Tools | 完全ローカル・ブラウザ完結ユーティリティ</title>
+  <meta name="description" content="外部サーバー送信ゼロ。完全ブラウザ完結の画像WebP変換・EXIF削除、インボイス・源泉徴収・手取り計算、文字数・和暦変換をひとつにまとめた実用ツール集です。">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <header class="hero">
+    <div class="container">
+      <span class="pill">完全ローカル処理・サーバー送信なし</span>
+      <h1>LocalBox Tools</h1>
+      <p class="hero-lead">画像もテキストも請求金額も、すべてあなたのブラウザ内だけで完結。登録不要・無料で使える実務ユーティリティ集です。</p>
+      <nav class="tabs" role="tablist" aria-label="ツール切り替え">
+        <button class="tab active" role="tab" aria-selected="true" data-tab="image">1. 画像一括変換・EXIF削除</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="invoice">2. インボイス・手取り計算</button>
+        <button class="tab" role="tab" aria-selected="false" data-tab="text">3. 文字数・全半角・和暦変換</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Tool 1: Image Converter -->
+    <section id="panel-image" class="panel active" role="tabpanel">
+      <div class="card">
+        <h2>画像一括変換・リサイズ・EXIF削除</h2>
+        <p class="sub">PNG / JPEG / WebP をブラウザの Canvas で再描画して変換するため、位置情報や撮影情報 (EXIF) も自動で除去されます。</p>
+
+        <div class="controls-grid">
+          <label class="field">
+            <span>出力フォーマット</span>
+            <select id="img-format">
+              <option value="image/webp" selected>WebP (軽量・Web推奨)</option>
+              <option value="image/jpeg">JPEG</option>
+              <option value="image/png">PNG</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>画質 (<span id="img-quality-label">85</span>%)</span>
+            <input id="img-quality" type="range" min="40" max="100" value="85">
+          </label>
+          <label class="field">
+            <span>最大横幅 (px / 0で原寸)</span>
+            <input id="img-max-width" type="number" min="0" max="8000" step="100" value="1600">
+          </label>
+        </div>
+
+        <label class="dropzone" for="img-input">
+          <strong>クリックして画像を選択</strong> またはここにドラッグ＆ドロップ (複数選択可)
+          <input id="img-input" type="file" accept="image/*" multiple hidden>
+        </label>
+
+        <div id="img-summary" class="status-line">画像を選択するとブラウザ内で自動変換されます。</div>
+        <div id="img-results" class="results-list"></div>
+      </div>
+    </section>
+
+    <!-- Tool 2: Invoice & Withholding Calculator -->
+    <section id="panel-invoice" class="panel" role="tabpanel" hidden>
+      <div class="card">
+        <h2>インボイス・源泉徴収・副業手取り計算機</h2>
+        <p class="sub">個人事業主・フリーランス・副業の請求書作成や報酬確認向けの概算シミュレーターです。</p>
+
+        <div class="controls-grid">
+          <label class="field">
+            <span>金額 (円)</span>
+            <input id="inv-amount" type="number" min="0" step="100" value="100000">
+          </label>
+          <label class="field">
+            <span>入力金額の基準</span>
+            <select id="inv-mode">
+              <option value="exclusive" selected>税抜金額から計算</option>
+              <option value="inclusive">税込金額から逆算</option>
+            </select>
+          </label>
+          <label class="field">
+            <span>消費税率</span>
+            <select id="inv-tax-rate">
+              <option value="10" selected>10% (標準税率)</option>
+              <option value="8">8% (軽減税率)</option>
+            </select>
+          </label>
+        </div>
+
+        <label class="checkbox-row">
+          <input id="inv-withholding" type="checkbox" checked>
+          <span>源泉徴収税を差し引く (税抜100万円以下 10.21% / 超過分 20.42%)</span>
+        </label>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">税抜本体価格</span>
+            <strong id="inv-out-subtotal" class="kpi-value">100,000円</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">消費税額</span>
+            <strong id="inv-out-tax" class="kpi-value">10,000円</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">税込請求額</span>
+            <strong id="inv-out-total" class="kpi-value">110,000円</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">源泉徴収税額</span>
+            <strong id="inv-out-withholding" class="kpi-value">10,210円</strong>
+          </div>
+          <div class="kpi highlight">
+            <span class="kpi-label">振込手取り額</span>
+            <strong id="inv-out-takehome" class="kpi-value">99,790円</strong>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="inv-copy-btn" type="button" class="btn">請求内訳テキストをコピー</button>
+          <span id="inv-copy-status" class="status-inline"></span>
+        </div>
+        <p class="disclaimer">※本計算結果は一般的な計算式に基づく概算シミュレーションです。契約条件や端数処理の取り決め、最終的な税務申告については税理士または国税庁の公式案内をご確認ください。</p>
+      </div>
+    </section>
+
+    <!-- Tool 3: Text & Japanese Era Utilities -->
+    <section id="panel-text" class="panel" role="tabpanel" hidden>
+      <div class="card">
+        <h2>日本語テキスト・文字数・全半角ユーティリティ</h2>
+        <p class="sub">記事執筆・応募文作成・データ整形時の文字数確認と全角/半角変換をオフラインで素早く行えます。</p>
+
+        <textarea id="txt-input" rows="7" placeholder="ここにテキストを入力または貼り付けしてください..."></textarea>
+
+        <div class="kpi-grid">
+          <div class="kpi">
+            <span class="kpi-label">総文字数</span>
+            <strong id="txt-total" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">空白・改行除外</span>
+            <strong id="txt-no-ws" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">行数</span>
+            <strong id="txt-lines" class="kpi-value">0</strong>
+          </div>
+          <div class="kpi">
+            <span class="kpi-label">原稿用紙換算 (400字)</span>
+            <strong id="txt-pages" class="kpi-value">0枚</strong>
+          </div>
+        </div>
+
+        <div class="actions-row">
+          <button id="txt-to-half" type="button" class="btn secondary">英数・記号を半角化</button>
+          <button id="txt-to-full" type="button" class="btn secondary">英数・記号を全角化</button>
+          <button id="txt-copy" type="button" class="btn">テキストをコピー</button>
+          <span id="txt-status" class="status-inline"></span>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>和暦 ⇔ 西暦 クイック変換</h2>
+        <div class="split-grid">
+          <div>
+            <label class="field">
+              <span>西暦 (例: 2026)</span>
+              <input id="era-seireki-in" type="number" min="1868" max="2199" value="2026">
+            </label>
+            <div id="era-seireki-out" class="era-result">令和8年</div>
+          </div>
+          <div>
+            <div class="inline-fields">
+              <label class="field">
+                <span>元号</span>
+                <select id="era-name-in">
+                  <option value="令和" selected>令和</option>
+                  <option value="平成">平成</option>
+                  <option value="昭和">昭和</option>
+                  <option value="大正">大正</option>
+                  <option value="明治">明治</option>
+                </select>
+              </label>
+              <label class="field">
+                <span>年 (「元」も可)</span>
+                <input id="era-year-in" type="text" value="8">
+              </label>
+            </div>
+            <div id="era-wareki-out" class="era-result">2026年</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <aside class="card promo-card">
+      <h2>大量ファイルの一括処理・ローカル自動化をお探しの方へ</h2>
+      <p>数百〜数千枚の画像をフォルダごと一括WebP変換・EXIF削除・自動リネームしたり、請求明細を自動集計できる <strong>ローカル実行スクリプトパック (Python / Windows対応)</strong> を BOOTH / note にて公開予定です。</p>
+    </aside>
+  </main>
+
+  <footer class="footer container">
+    <p>LocalBox Tools (PJ-002) — すべての処理はお使いの端末上で実行され、入力データが外部サーバーに送信・保存されることはありません。</p>
+  </footer>
+
+  <script src="logic.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
